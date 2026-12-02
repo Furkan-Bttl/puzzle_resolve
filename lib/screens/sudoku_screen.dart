@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/score_service.dart';
 
 class SudokuScreen extends StatefulWidget {
-  const SudokuScreen({super.key});
+  final String difficulty;
+
+  const SudokuScreen({super.key, this.difficulty = 'Medium'});
 
   @override
   State<SudokuScreen> createState() => _SudokuScreenState();
@@ -22,10 +25,98 @@ class _SudokuScreenState extends State<SudokuScreen> {
   bool _highlightSameNumbers = true;
   bool _isCompleted = false;
 
+  Timer? _timer;
+  int _elapsedSeconds = 0;
+
+  int get _cellsToRemove {
+    if (widget.difficulty == 'Easy') return 28;
+    if (widget.difficulty == 'Hard') return 48;
+    return 38;
+  }
+
+  int get _basePoints {
+    if (widget.difficulty == 'Easy') return 50;
+    if (widget.difficulty == 'Hard') return 150;
+    return 100;
+  }
+
+  int get _targetSeconds {
+    if (widget.difficulty == 'Easy') return 120; // 2 min
+    if (widget.difficulty == 'Hard') return 420; // 7 min
+    return 240; // 4 min
+  }
+
+  double _calculateSpeedBonusRate() {
+    if (_elapsedSeconds > _targetSeconds) return 0.0;
+    final double progress = (_targetSeconds - _elapsedSeconds) / _targetSeconds;
+    final double rate = 0.10 + (progress * 0.75);
+    return rate.clamp(0.10, 0.75);
+  }
+
   @override
   void initState() {
     super.initState();
     _generateNewGame();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _elapsedSeconds = 0;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && !_isCompleted) {
+        setState(() => _elapsedSeconds++);
+      }
+    });
+  }
+
+  String _formatTime(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  void _showInfoDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.info_outline, color: Colors.deepPurpleAccent),
+            SizedBox(width: 8),
+            Text('Sudoku Guide'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Scoring & Speed Bonus', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text('• Current Difficulty: ${widget.difficulty} (+$_basePoints Base RP)'),
+            Text('• Target Time: ${_formatTime(_targetSeconds)}'),
+            const Text('• Finish under target time to earn +10% up to +75% Speed Bonus RP.'),
+            const Text('• No time penalty if you go over!'),
+            const Divider(height: 20),
+            const Text('Controls & Helpers', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('• Highlight Icon (Top): Highlights all matching numbers on the board.'),
+            const Text('• Notes Mode: Add small candidate numbers to empty cells.'),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _generateNewGame() {
@@ -43,7 +134,6 @@ class _SudokuScreenState extends State<SudokuScreen> {
       [3, 4, 5, 2, 8, 6, 1, 7, 9],
     ];
 
-    // Shuffle digits 1-9
     final digits = [1, 2, 3, 4, 5, 6, 7, 8, 9]..shuffle(rand);
     for (int r = 0; r < 9; r++) {
       for (int c = 0; c < 9; c++) {
@@ -51,7 +141,6 @@ class _SudokuScreenState extends State<SudokuScreen> {
       }
     }
 
-    // Shuffle rows within each 3-row band
     for (int band = 0; band < 3; band++) {
       final rows = [0, 1, 2]..shuffle(rand);
       final bandCopy = [
@@ -68,9 +157,8 @@ class _SudokuScreenState extends State<SudokuScreen> {
     _isFixed = List.generate(9, (_) => List.filled(9, true));
     _notes = List.generate(9, (_) => List.generate(9, (_) => <int>{}));
 
-    // Remove 36 cells
     int removed = 0;
-    while (removed < 36) {
+    while (removed < _cellsToRemove) {
       int r = rand.nextInt(9);
       int c = rand.nextInt(9);
       if (_board[r][c] != 0) {
@@ -85,6 +173,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
       _selectedCol = null;
       _isCompleted = false;
     });
+    _startTimer();
   }
 
   bool _hasConflict(int row, int col) {
@@ -142,14 +231,12 @@ class _SudokuScreenState extends State<SudokuScreen> {
 
     setState(() {
       if (number == 0) {
-        // Erase number or notes
         if (_board[r][c] != 0) {
           _board[r][c] = 0;
         } else {
           _notes[r][c].clear();
         }
       } else if (_isNotesMode) {
-        // Toggle candidate note
         _board[r][c] = 0;
         if (_notes[r][c].contains(number)) {
           _notes[r][c].remove(number);
@@ -157,7 +244,6 @@ class _SudokuScreenState extends State<SudokuScreen> {
           _notes[r][c].add(number);
         }
       } else {
-        // Place normal number
         _board[r][c] = number;
         _notes[r][c].clear();
         _clearPeerNotes(r, c, number);
@@ -176,10 +262,15 @@ class _SudokuScreenState extends State<SudokuScreen> {
       }
     }
 
+    _timer?.cancel();
     setState(() => _isCompleted = true);
 
-    const earnedPoints = 100;
-    final saved = await _scoreService.addResolvePoints('Sudoku', earnedPoints);
+    final double bonusRate = _calculateSpeedBonusRate();
+    final int bonusPercent = (bonusRate * 100).round();
+    final int speedBonus = (_basePoints * bonusRate).round();
+    final int totalPoints = _basePoints + speedBonus;
+
+    final saved = await _scoreService.addResolvePoints('Sudoku', totalPoints);
 
     if (!mounted) return;
     showDialog(
@@ -193,10 +284,27 @@ class _SudokuScreenState extends State<SudokuScreen> {
             Text('Puzzle Solved!'),
           ],
         ),
-        content: Text(
-          saved
-              ? 'Awesome job! You earned +$earnedPoints ReSolve Points (RP) for Sudoku.'
-              : 'Awesome job! Sign in from the Profile tab to save your +$earnedPoints RP and track your daily streak.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Difficulty: ${widget.difficulty}'),
+            Text('Time: ${_formatTime(_elapsedSeconds)}'),
+            const SizedBox(height: 10),
+            Text('Base Reward: +$_basePoints RP'),
+            if (speedBonus > 0)
+              Text(
+                'Speed Bonus (+$bonusPercent%): +$speedBonus RP',
+                style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold),
+              ),
+            const Divider(height: 20),
+            Text(
+              saved
+                  ? 'Total Earned: +$totalPoints RP'
+                  : 'Sign in from Profile to save your +$totalPoints RP!',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -256,8 +364,27 @@ class _SudokuScreenState extends State<SudokuScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sudoku'),
+        title: Text('Sudoku • ${widget.difficulty}'),
         actions: [
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white10,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_outlined, size: 15, color: Colors.amberAccent),
+                  const SizedBox(width: 4),
+                  Text(
+                    _formatTime(_elapsedSeconds),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
           IconButton(
             icon: Icon(
               Icons.highlight,
@@ -268,6 +395,11 @@ class _SudokuScreenState extends State<SudokuScreen> {
                 : 'Highlight Same Numbers: OFF',
             onPressed: () =>
                 setState(() => _highlightSameNumbers = !_highlightSameNumbers),
+          ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'How to Play & Scoring',
+            onPressed: _showInfoDialog,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -283,7 +415,6 @@ class _SudokuScreenState extends State<SudokuScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                // 9x9 SUDOKU GRID
                 AspectRatio(
                   aspectRatio: 1,
                   child: Container(
@@ -368,7 +499,6 @@ class _SudokuScreenState extends State<SudokuScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // NUMBER PAD (1-9 + NOTES + ERASE)
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
