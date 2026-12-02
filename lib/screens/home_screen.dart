@@ -1,3 +1,4 @@
+import 'sudoku_screen.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -112,10 +113,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () {
+                      if (puzzle['name'] == 'Sudoku') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SudokuScreen()),
+                        );
+                      } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('${puzzle['name']} is coming soon!')),
                         );
-                      },
+                      }
+                    },
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
