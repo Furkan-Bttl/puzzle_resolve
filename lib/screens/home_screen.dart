@@ -1,4 +1,5 @@
 import 'sudoku_screen.dart';
+import 'nonogram_screen.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -117,6 +118,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const SudokuScreen()),
+                        );
+                      } else if (puzzle['name'] == 'Nonogram') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const NonogramScreen()),
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
