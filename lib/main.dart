@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'screens/streak_screen.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
@@ -44,9 +45,9 @@ class _MainLayoutState extends State<MainLayout> {
 
   final List<Widget> _pages = const [
     HomeScreen(),
-    Center(child: Text('Daily Streak Calendar (Coming Soon)', style: TextStyle(fontSize: 18))),
+    StreakScreen(),
     ProfileScreen(),
-  ];
+];
 
   @override
   Widget build(BuildContext context) {
