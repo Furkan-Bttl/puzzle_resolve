@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/auth_service.dart';
 import '../utils/streak_helper.dart';
 import 'auth_screen.dart';
+import '../services/local_storage_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   // If viewedUserId is provided, opens as a read-only friend profile
@@ -13,13 +14,17 @@ class ProfileScreen extends StatelessWidget {
 
   bool get _isOwnProfile => viewedUserId == null;
 
-  void _showSettingsSheet(BuildContext context, User user) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
+  Future<void> _showSettingsSheet(BuildContext context, User user) async {
+  bool hapticsEnabled = await LocalStorageService.getHapticsEnabled();
+  if (!context.mounted) return;
+
+  showModalBottomSheet(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheetState) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
@@ -27,6 +32,16 @@ class ProfileScreen extends StatelessWidget {
             children: [
               const Text('Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const Divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.vibration, color: Colors.deepPurpleAccent),
+                title: const Text('Vibration (Haptic Feedback)'),
+                subtitle: const Text('Vibrate on moves and completions'),
+                value: hapticsEnabled,
+                onChanged: (val) async {
+                  setSheetState(() => hapticsEnabled = val);
+                  await LocalStorageService.setHapticsEnabled(val);
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.lock_reset, color: Colors.amberAccent),
                 title: const Text('Reset Password'),
@@ -55,8 +70,9 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _showAddFriendDialog(BuildContext context, String currentUid) {
     final controller = TextEditingController();
