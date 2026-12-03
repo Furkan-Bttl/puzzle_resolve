@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/score_service.dart';
 import '../services/local_storage_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/puzzle_background.dart';
 
 class SudokuScreen extends StatefulWidget {
   final String difficulty;
@@ -532,50 +534,60 @@ class _SudokuScreenState extends State<SudokuScreen> {
     );
   }
 
-  Widget _buildNotesGrid(Set<int> cellNotes) {
-    return Padding(
-      padding: const EdgeInsets.all(2),
-      child: Column(
-        children: List.generate(3, (rowIdx) {
-          return Expanded(
-            child: Row(
-              children: List.generate(3, (colIdx) {
-                final num = rowIdx * 3 + colIdx + 1;
-                final hasNote = cellNotes.contains(num);
-                return Expanded(
-                  child: Center(
-                    child: Text(
-                      hasNote ? '$num' : '',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: Colors.white70,
-                        height: 1,
-                      ),
+  Widget _buildNotesGrid(Set<int> cellNotes, Color noteColor) {
+  return Padding(
+    padding: const EdgeInsets.all(2),
+    child: Column(
+      children: List.generate(3, (rowIdx) {
+        return Expanded(
+          child: Row(
+            children: List.generate(3, (colIdx) {
+              final num = rowIdx * 3 + colIdx + 1;
+              final hasNote = cellNotes.contains(num);
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    hasNote ? '$num' : '',
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: noteColor,
+                      height: 1,
                     ),
                   ),
-                );
-              }),
-            ),
-          );
-        }),
-      ),
+                ),
+              );
+            }),
+          ),
+        );
+      }),
+    ),
+  );
+}
+
+  @override
+Widget build(BuildContext context) {
+  if (_isLoading) {
+    return const PuzzleBackground(
+      child: Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final fixedTextColor = isDark ? Colors.white : AppTheme.inkDark;
+  final userTextColor = isDark ? Colors.amberAccent : AppTheme.primaryPurple;
+  final noteColor = isDark ? Colors.white70 : Colors.black54;
+  final thinBorder = isDark ? Colors.white24 : Colors.black26;
+  final boardBg = isDark ? AppTheme.darkSurface : Colors.white.withValues(alpha: 0.94);
 
-    final selectedValue = (_selectedRow != null && _selectedCol != null)
-        ? _board[_selectedRow!][_selectedCol!]
-        : 0;
+  final selectedValue = (_selectedRow != null && _selectedCol != null)
+      ? _board[_selectedRow!][_selectedCol!]
+      : 0;
 
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _saveProgress();
-      },
+  return PopScope(
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) _saveProgress();
+    },
+    child: PuzzleBackground(
       child: Scaffold(
         appBar: AppBar(
           title: Text('Sudoku • $_currentDifficulty'),
@@ -584,12 +596,12 @@ class _SudokuScreenState extends State<SudokuScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white10,
+                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.07),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 15, color: Colors.amberAccent),
+                    const Icon(Icons.timer_outlined, size: 15, color: Color(0xFFD97706)),
                     const SizedBox(width: 4),
                     Text(
                       _formatTime(_elapsedSeconds),
@@ -602,7 +614,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
             IconButton(
               icon: Icon(
                 Icons.highlight,
-                color: _highlightSameNumbers ? Colors.amber : Colors.grey,
+                color: _highlightSameNumbers ? const Color(0xFFD97706) : Colors.grey,
               ),
               tooltip: _highlightSameNumbers
                   ? 'Highlight Same Numbers: ON'
@@ -633,7 +645,11 @@ class _SudokuScreenState extends State<SudokuScreen> {
                     aspectRatio: 1,
                     child: Container(
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.deepPurpleAccent, width: 2),
+                        color: boardBg,
+                        border: Border.all(color: AppTheme.primaryPurple, width: 2.2),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 3)),
+                        ],
                       ),
                       child: GridView.builder(
                         physics: const NeverScrollableScrollPhysics(),
@@ -657,11 +673,11 @@ class _SudokuScreenState extends State<SudokuScreen> {
                           if (_cellFlashColor[r][c] != null) {
                             cellColor = _cellFlashColor[r][c]!;
                           } else if (isSelected) {
-                            cellColor = Colors.deepPurpleAccent.withValues(alpha: 0.55);
+                            cellColor = AppTheme.primaryPurple.withValues(alpha: 0.28);
                           } else if (isSameNumber) {
-                            cellColor = Colors.amber.withValues(alpha: 0.28);
+                            cellColor = AppTheme.accentTurquoise.withValues(alpha: 0.30);
                           } else if (isHighlighted) {
-                            cellColor = Colors.white.withValues(alpha: 0.06);
+                            cellColor = AppTheme.primaryPurple.withValues(alpha: 0.08);
                           }
 
                           return GestureDetector(
@@ -680,15 +696,15 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                   border: Border(
                                     right: BorderSide(
                                       color: (c == 2 || c == 5)
-                                          ? Colors.deepPurpleAccent
-                                          : Colors.white24,
-                                      width: (c == 2 || c == 5) ? 2 : 0.5,
+                                          ? AppTheme.primaryPurple
+                                          : thinBorder,
+                                      width: (c == 2 || c == 5) ? 2 : 0.6,
                                     ),
                                     bottom: BorderSide(
                                       color: (r == 2 || r == 5)
-                                          ? Colors.deepPurpleAccent
-                                          : Colors.white24,
-                                      width: (r == 2 || r == 5) ? 2 : 0.5,
+                                          ? AppTheme.primaryPurple
+                                          : thinBorder,
+                                      width: (r == 2 || r == 5) ? 2 : 0.6,
                                     ),
                                   ),
                                 ),
@@ -700,17 +716,17 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                             fontSize: 20,
                                             fontWeight: _isFixed[r][c]
                                                 ? FontWeight.bold
-                                                : FontWeight.w500,
+                                                : FontWeight.w600,
                                             color: isConflict
                                                 ? Colors.redAccent
                                                 : _isFixed[r][c]
-                                                    ? Colors.white
-                                                    : Colors.amberAccent,
+                                                    ? fixedTextColor
+                                                    : userTextColor,
                                           ),
                                         ),
                                       )
                                     : (cellNotes.isNotEmpty
-                                        ? _buildNotesGrid(cellNotes)
+                                        ? _buildNotesGrid(cellNotes, noteColor)
                                         : null),
                               ),
                             ),
@@ -739,7 +755,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
                                     : () => _onNumberTap(n),
                                 style: (isDone && !_isNotesMode)
                                     ? FilledButton.styleFrom(
-                                        backgroundColor: Colors.white10,
+                                        backgroundColor: isDark ? Colors.white10 : Colors.black12,
                                         foregroundColor: Colors.grey,
                                       )
                                     : null,
@@ -788,6 +804,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

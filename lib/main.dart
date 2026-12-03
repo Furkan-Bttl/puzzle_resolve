@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'screens/streak_screen.dart';
 import 'firebase_options.dart';
+import 'theme/app_theme.dart';
+import 'widgets/puzzle_background.dart';
 import 'screens/home_screen.dart';
+import 'screens/streak_screen.dart';
 import 'screens/profile_screen.dart';
 
 void main() async {
@@ -21,46 +23,44 @@ class PuzzleReSolveApp extends StatelessWidget {
     return MaterialApp(
       title: 'Puzzle ReSolve',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: const MainLayout(),
+      theme: AppTheme.lightTheme,
+      home: const MainNavigation(),
     );
   }
 }
 
-class MainLayout extends StatefulWidget {
-  const MainLayout({super.key});
+class MainNavigation extends StatefulWidget {
+  const MainNavigation({super.key});
 
   @override
-  State<MainLayout> createState() => _MainLayoutState();
+  State<MainNavigation> createState() => _MainNavigationState();
 }
 
-class _MainLayoutState extends State<MainLayout> {
-  int _currentIndex = 0;
+class _MainNavigationState extends State<MainNavigation> {
+  int _selectedIndex = 0;
 
   final List<Widget> _pages = const [
     HomeScreen(),
     StreakScreen(),
     ProfileScreen(),
-];
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _pages[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.extension), label: 'Puzzles'),
-          NavigationDestination(icon: Icon(Icons.local_fire_department), label: 'Streak'),
-          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
-        ],
+    return PuzzleBackground(
+      child: Scaffold(
+        body: _pages[_selectedIndex],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.extension), label: 'Puzzles'),
+            NavigationDestination(icon: Icon(Icons.local_fire_department), label: 'Streak'),
+            NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+          ],
+        ),
       ),
     );
   }

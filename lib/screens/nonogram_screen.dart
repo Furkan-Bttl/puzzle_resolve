@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/score_service.dart';
 import '../services/local_storage_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/puzzle_background.dart';
 
 class NonogramScreen extends StatefulWidget {
   final String difficulty;
@@ -592,8 +594,16 @@ class _NonogramScreenState extends State<NonogramScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const PuzzleBackground(
+        child: Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
     }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final clueColor = isDark ? Colors.white : AppTheme.inkDark;
+    final doneClueColor = isDark ? Colors.greenAccent : AppTheme.accentTurquoise;
+    final emptyCellBg = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.92);
+    final emptyCellBorder = isDark ? Colors.white24 : Colors.black26;
 
     final double clueSize = _size == 10 ? 54 : 58;
     final double clueFontSize = _size == 10 ? 11 : (_size == 7 ? 13 : 15);
@@ -602,255 +612,257 @@ class _NonogramScreenState extends State<NonogramScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _saveProgress();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('Nonogram • ${_size}x$_size'),
-          actions: [
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.timer_outlined, size: 15, color: Colors.amberAccent),
-                    const SizedBox(width: 4),
-                    Text(
-                      _formatTime(_elapsedSeconds),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            IconButton(
-              icon: Icon(
-                Icons.auto_fix_high,
-                color: _autoXEnabled ? Colors.greenAccent : Colors.grey,
-              ),
-              tooltip: _autoXEnabled ? 'Auto-X: ON' : 'Auto-X: OFF',
-              onPressed: () async {
-                final next = !_autoXEnabled;
-                setState(() => _autoXEnabled = next);
-                await LocalStorageService.setNonogramAutoX(next);
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.info_outline),
-              tooltip: 'How to Play & Scoring',
-              onPressed: _showInfoDialog,
-            ),
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'New Game',
-              onPressed: _generateNewGame,
-            ),
-          ],
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final gridWidth = constraints.maxWidth - clueSize - 6;
-                  final cellSize = gridWidth / _size;
-
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      child: PuzzleBackground(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text('Nonogram • ${_size}x$_size'),
+            actions: [
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
                     children: [
-                      // COLUMN CLUES
-                      Row(
-                        children: [
-                          SizedBox(width: clueSize),
-                          ...List.generate(_size, (c) {
-                            final done = _isColSatisfied(c);
-                            return GestureDetector(
-                              onTap: () => _fillColWithX(c),
-                              child: Container(
-                                width: cellSize,
-                                height: clueSize + 10,
-                                alignment: Alignment.bottomCenter,
-                                padding: const EdgeInsets.only(bottom: 4),
-                                color: Colors.transparent,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: _colClues[c]
-                                      .map(
-                                        (n) => Text(
-                                          '$n',
-                                          style: TextStyle(
-                                            fontSize: clueFontSize,
-                                            fontWeight: FontWeight.bold,
-                                            height: 1.05,
-                                            color: done ? Colors.greenAccent : Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
+                      const Icon(Icons.timer_outlined, size: 15, color: Color(0xFFD97706)),
+                      const SizedBox(width: 4),
+                      Text(
+                        _formatTime(_elapsedSeconds),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.auto_fix_high,
+                  color: _autoXEnabled ? AppTheme.accentTurquoise : Colors.grey,
+                ),
+                tooltip: _autoXEnabled ? 'Auto-X: ON' : 'Auto-X: OFF',
+                onPressed: () async {
+                  final next = !_autoXEnabled;
+                  setState(() => _autoXEnabled = next);
+                  await LocalStorageService.setNonogramAutoX(next);
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.info_outline),
+                tooltip: 'How to Play & Scoring',
+                onPressed: _showInfoDialog,
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                tooltip: 'New Game',
+                onPressed: _generateNewGame,
+              ),
+            ],
+          ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final gridWidth = constraints.maxWidth - clueSize - 6;
+                    final cellSize = gridWidth / _size;
 
-                      // ROW CLUES + DRAGGABLE AXIS-LOCKED GRID
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            children: List.generate(_size, (r) {
-                              final rowDone = _isRowSatisfied(r);
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // COLUMN CLUES
+                        Row(
+                          children: [
+                            SizedBox(width: clueSize),
+                            ...List.generate(_size, (c) {
+                              final done = _isColSatisfied(c);
                               return GestureDetector(
-                                onTap: () => _fillRowWithX(r),
+                                onTap: () => _fillColWithX(c),
                                 child: Container(
-                                  width: clueSize,
-                                  height: cellSize,
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.only(right: 6),
+                                  width: cellSize,
+                                  height: clueSize + 10,
+                                  alignment: Alignment.bottomCenter,
+                                  padding: const EdgeInsets.only(bottom: 4),
                                   color: Colors.transparent,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerRight,
-                                    child: Text(
-                                      _rowClues[r].join(' '),
-                                      style: TextStyle(
-                                        fontSize: clueFontSize,
-                                        fontWeight: FontWeight.bold,
-                                        color: rowDone ? Colors.greenAccent : Colors.white,
-                                      ),
-                                    ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: _colClues[c]
+                                        .map(
+                                          (n) => Text(
+                                            '$n',
+                                            style: TextStyle(
+                                              fontSize: clueFontSize,
+                                              fontWeight: FontWeight.bold,
+                                              height: 1.05,
+                                              color: done ? doneClueColor : clueColor,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
                                   ),
                                 ),
                               );
                             }),
-                          ),
-                          GestureDetector(
-                            onPanDown: (details) => _handlePointer(
-                              details.localPosition,
-                              cellSize,
-                              isStart: true,
-                            ),
-                            onPanUpdate: (details) => _handlePointer(
-                              details.localPosition,
-                              cellSize,
-                              isStart: false,
-                            ),
-                            onPanEnd: (_) => _resetDragState(),
-                            onPanCancel: _resetDragState,
-                            child: SizedBox(
-                              width: gridWidth,
-                              height: gridWidth,
-                              child: Column(
-                                children: List.generate(_size, (r) {
-                                  return Row(
-                                    children: List.generate(_size, (c) {
-                                      final state = _board[r][c];
-                                      final bool thickRight = _size == 10 && c == 4;
-                                      final bool thickBottom = _size == 10 && r == 4;
+                          ],
+                        ),
 
-                                      return Container(
-                                        width: cellSize,
-                                        height: cellSize,
-                                        padding: EdgeInsets.only(
-                                          left: 1,
-                                          top: 1,
-                                          right: thickRight ? 3 : 1,
-                                          bottom: thickBottom ? 3 : 1,
+                        // ROW CLUES + DRAGGABLE AXIS-LOCKED GRID
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
+                              children: List.generate(_size, (r) {
+                                final rowDone = _isRowSatisfied(r);
+                                return GestureDetector(
+                                  onTap: () => _fillRowWithX(r),
+                                  child: Container(
+                                    width: clueSize,
+                                    height: cellSize,
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 6),
+                                    color: Colors.transparent,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerRight,
+                                      child: Text(
+                                        _rowClues[r].join(' '),
+                                        style: TextStyle(
+                                          fontSize: clueFontSize,
+                                          fontWeight: FontWeight.bold,
+                                          color: rowDone ? doneClueColor : clueColor,
                                         ),
-                                        child: AnimatedScale(
-                                          scale: _cellScale[r][c],
-                                          duration: const Duration(milliseconds: 140),
-                                          curve: Curves.easeOutBack,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: state == 1
-                                                  ? Colors.deepPurpleAccent
-                                                  : Colors.white.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(_size == 10 ? 3 : 6),
-                                              border: Border.all(
-                                                color: state == 1
-                                                    ? Colors.purpleAccent
-                                                    : Colors.white24,
-                                              ),
-                                            ),
-                                            child: state == 2
-                                                ? Center(
-                                                    child: Icon(
-                                                      Icons.close,
-                                                      color: Colors.redAccent,
-                                                      size: cellSize * 0.55,
-                                                    ),
-                                                  )
-                                                : null,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                            GestureDetector(
+                              onPanDown: (details) => _handlePointer(
+                                details.localPosition,
+                                cellSize,
+                                isStart: true,
+                              ),
+                              onPanUpdate: (details) => _handlePointer(
+                                details.localPosition,
+                                cellSize,
+                                isStart: false,
+                              ),
+                              onPanEnd: (_) => _resetDragState(),
+                              onPanCancel: _resetDragState,
+                              child: SizedBox(
+                                width: gridWidth,
+                                height: gridWidth,
+                                child: Column(
+                                  children: List.generate(_size, (r) {
+                                    return Row(
+                                      children: List.generate(_size, (c) {
+                                        final state = _board[r][c];
+                                        final bool thickRight = _size == 10 && c == 4;
+                                        final bool thickBottom = _size == 10 && r == 4;
+
+                                        return Container(
+                                          width: cellSize,
+                                          height: cellSize,
+                                          padding: EdgeInsets.only(
+                                            left: 1,
+                                            top: 1,
+                                            right: thickRight ? 3 : 1,
+                                            bottom: thickBottom ? 3 : 1,
                                           ),
-                                        ),
-                                      );
-                                    }),
-                                  );
-                                }),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // SINGLE ONE-HANDED MODE SWITCH BUTTON
-                      GestureDetector(
-                        onTap: () {
-                          LocalStorageService.triggerHaptic(heavy: false);
-                          setState(() => _isFillMode = !_isFillMode);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 210,
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: _isFillMode
-                                ? Colors.deepPurpleAccent
-                                : Colors.redAccent.withValues(alpha: 0.85),
-                            borderRadius: BorderRadius.circular(28),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (_isFillMode ? Colors.deepPurpleAccent : Colors.redAccent)
-                                    .withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _isFillMode ? Icons.square : Icons.close,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                _isFillMode ? 'Mode: Fill' : 'Mode: Mark X',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                          child: AnimatedScale(
+                                            scale: _cellScale[r][c],
+                                            duration: const Duration(milliseconds: 140),
+                                            curve: Curves.easeOutBack,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color: state == 1
+                                                    ? AppTheme.primaryPurple
+                                                    : emptyCellBg,
+                                                borderRadius: BorderRadius.circular(_size == 10 ? 3 : 6),
+                                                border: Border.all(
+                                                  color: state == 1
+                                                      ? AppTheme.primaryPurple
+                                                      : emptyCellBorder,
+                                                ),
+                                              ),
+                                              child: state == 2
+                                                  ? Center(
+                                                      child: Icon(
+                                                        Icons.close,
+                                                        color: Colors.redAccent,
+                                                        size: cellSize * 0.55,
+                                                      ),
+                                                    )
+                                                  : null,
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    );
+                                  }),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.swap_horiz, color: Colors.white70, size: 18),
-                            ],
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // SINGLE ONE-HANDED MODE SWITCH BUTTON
+                        GestureDetector(
+                          onTap: () {
+                            LocalStorageService.triggerHaptic(heavy: false);
+                            setState(() => _isFillMode = !_isFillMode);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 210,
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                            decoration: BoxDecoration(
+                              color: _isFillMode
+                                  ? AppTheme.primaryPurple
+                                  : Colors.redAccent.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (_isFillMode ? AppTheme.primaryPurple : Colors.redAccent)
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _isFillMode ? Icons.square : Icons.close,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _isFillMode ? 'Mode: Fill' : 'Mode: Mark X',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.swap_horiz, color: Colors.white70, size: 18),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/app_theme.dart';
 import '../utils/streak_helper.dart';
 
 class StreakScreen extends StatefulWidget {
@@ -52,7 +53,8 @@ class _StreakScreenState extends State<StreakScreen> {
     );
   }
 
-  Widget _buildTitlesCarousel(int streak) {
+  Widget _buildTitlesCarousel(BuildContext context, int streak) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     const int itemsPerPage = 4;
     final allTitles = StreakHelper.titles;
     final int pageCount = (allTitles.length / itemsPerPage).ceil();
@@ -90,10 +92,14 @@ class _StreakScreenState extends State<StreakScreen> {
                             decoration: BoxDecoration(
                               color: unlocked
                                   ? t.color.withValues(alpha: 0.14)
-                                  : Colors.white.withValues(alpha: 0.04),
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.04)
+                                      : Colors.black.withValues(alpha: 0.05)),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: unlocked ? t.color.withValues(alpha: 0.6) : Colors.white12,
+                                color: unlocked
+                                    ? t.color.withValues(alpha: 0.6)
+                                    : (isDark ? Colors.white12 : Colors.black12),
                               ),
                             ),
                             child: Column(
@@ -101,7 +107,9 @@ class _StreakScreenState extends State<StreakScreen> {
                               children: [
                                 Icon(
                                   unlocked ? t.icon : Icons.lock_outline,
-                                  color: unlocked ? t.color : Colors.white24,
+                                  color: unlocked
+                                      ? t.color
+                                      : (isDark ? Colors.white24 : Colors.black38),
                                   size: 22,
                                 ),
                                 const SizedBox(height: 6),
@@ -110,7 +118,9 @@ class _StreakScreenState extends State<StreakScreen> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: unlocked ? Colors.white : Colors.grey,
+                                    color: unlocked
+                                        ? (isDark ? Colors.white : AppTheme.inkDark)
+                                        : (isDark ? Colors.grey : Colors.black54),
                                   ),
                                 ),
                                 Text(
@@ -119,7 +129,9 @@ class _StreakScreenState extends State<StreakScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: unlocked ? t.color : Colors.white38,
+                                    color: unlocked
+                                        ? t.color
+                                        : (isDark ? Colors.white38 : Colors.black45),
                                   ),
                                 ),
                               ],
@@ -152,7 +164,9 @@ class _StreakScreenState extends State<StreakScreen> {
                       width: isActive ? 18 : 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: isActive ? Colors.deepPurpleAccent : Colors.white24,
+                        color: isActive
+                            ? AppTheme.primaryPurple
+                            : (isDark ? Colors.white24 : Colors.black26),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -169,24 +183,22 @@ class _StreakScreenState extends State<StreakScreen> {
   Widget _buildActivePerks(int streak, List< Map<String, dynamic> > activeRewards) {
     final List<Widget> tiles = [];
 
-    // Built-in streak milestone perks (only shown once earned)
     if (streak >= 100) {
       tiles.add(
         _buildPerkTile(
           icon: Icons.bolt,
-          color: Colors.amberAccent,
+          color: const Color(0xFFD97706),
           title: '1.1x All RP Multiplier',
           subtitle: 'Active while streak ≥ 100 days',
         ),
       );
     }
 
-    // Dynamic/random rewards stored in Firestore (if any)
     for (final reward in activeRewards) {
       tiles.add(
         _buildPerkTile(
           icon: Icons.card_giftcard,
-          color: Colors.purpleAccent,
+          color: AppTheme.primaryPurple,
           title: reward['title'] ?? 'Active Boost',
           subtitle: reward['subtitle'] ?? 'Active reward',
         ),
@@ -232,7 +244,7 @@ class _StreakScreenState extends State<StreakScreen> {
         leading: Icon(icon, color: color),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.check_circle, color: Colors.greenAccent),
+        trailing: const Icon(Icons.check_circle, color: AppTheme.accentTurquoise),
       ),
     );
   }
@@ -244,6 +256,7 @@ class _StreakScreenState extends State<StreakScreen> {
     List< Map<String, dynamic> > activeRewards,
     bool isGuest,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentTitle = StreakHelper.getCurrentTitle(streak);
     final days = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
     final completedDaysThisWeek = streak == 0 ? 0 : ((streak - 1) % 7) + 1;
@@ -326,17 +339,24 @@ class _StreakScreenState extends State<StreakScreen> {
                             shape: BoxShape.circle,
                             color: isDone
                                 ? Colors.amber
-                                : Colors.white.withValues(alpha: 0.08),
-                            border: isLastDay && !isDone
-                                ? Border.all(color: Colors.amber, width: 1.5)
-                                : null,
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.07)),
+                            border: isDone
+                                ? null
+                                : Border.all(
+                                    color: isLastDay
+                                        ? const Color(0xFFD97706)
+                                        : (isDark ? Colors.white24 : Colors.black26),
+                                    width: isLastDay ? 1.5 : 1,
+                                  ),
                           ),
                           child: Icon(
                             isDone
                                 ? Icons.check
                                 : (isLastDay ? Icons.star_border : null),
                             size: 18,
-                            color: isDone ? Colors.black : Colors.amber,
+                            color: isDone ? Colors.black : const Color(0xFFD97706),
                           ),
                         ),
                       ],
@@ -348,7 +368,10 @@ class _StreakScreenState extends State<StreakScreen> {
                   completedDaysThisWeek == 7
                       ? 'Perfect week completed! +1 Freeze earned.'
                       : '$completedDaysThisWeek/7 days — keep going for a perfect week!',
-                  style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white70 : AppTheme.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -377,7 +400,7 @@ class _StreakScreenState extends State<StreakScreen> {
         // COMPACT 4-ITEM PAGINATED STREAK TITLES
         const Text('Streak Titles', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        _buildTitlesCarousel(streak),
+        _buildTitlesCarousel(context, streak),
         const SizedBox(height: 20),
 
         // ACTIVE REWARDS & PERKS (ONLY EARNED)

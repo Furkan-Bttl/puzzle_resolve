@@ -76,4 +76,16 @@ class LocalStorageService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('saved_game_$gameKey');
   }
+
+  static const String _keySound = 'sound_enabled';
+
+  static Future<bool> getSoundEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keySound) ?? true;
+  }
+
+  static Future<void> setSoundEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySound, enabled);
+  }
 }

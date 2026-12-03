@@ -1,78 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/streak_helper.dart';
+import '../widgets/puzzle_background.dart';
 import 'auth_screen.dart';
-import '../services/local_storage_service.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  // If viewedUserId is provided, opens as a read-only friend profile
   final String? viewedUserId;
 
   const ProfileScreen({super.key, this.viewedUserId});
 
   bool get _isOwnProfile => viewedUserId == null;
-
-  Future<void> _showSettingsSheet(BuildContext context, User user) async {
-  bool hapticsEnabled = await LocalStorageService.getHapticsEnabled();
-  if (!context.mounted) return;
-
-  showModalBottomSheet(
-    context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheetState) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const Divider(),
-              SwitchListTile(
-                secondary: const Icon(Icons.vibration, color: Colors.deepPurpleAccent),
-                title: const Text('Vibration (Haptic Feedback)'),
-                subtitle: const Text('Vibrate on moves and completions'),
-                value: hapticsEnabled,
-                onChanged: (val) async {
-                  setSheetState(() => hapticsEnabled = val);
-                  await LocalStorageService.setHapticsEnabled(val);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.lock_reset, color: Colors.amberAccent),
-                title: const Text('Reset Password'),
-                subtitle: Text('Send reset link to ${user.email ?? 'your email'}'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (user.email != null) {
-                    await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email!);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Password reset email sent!')),
-                      );
-                    }
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.redAccent),
-                title: const Text('Sign Out', style: TextStyle(color: Colors.redAccent)),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await AuthService().signOut();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
   void _showAddFriendDialog(BuildContext context, String currentUid) {
     final controller = TextEditingController();
@@ -141,11 +81,15 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildPodiumSlot({
+    required bool isDark,
     required int rank,
     required MapEntry<String, int>? entry,
     required double height,
     required Color medalColor,
   }) {
+    final activeTextColor = isDark ? Colors.white : AppTheme.inkDark;
+    final emptyTextColor = isDark ? Colors.white38 : Colors.black38;
+
     return Expanded(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -157,7 +101,7 @@ class ProfileScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: entry != null ? Colors.white : Colors.grey,
+              color: entry != null ? activeTextColor : emptyTextColor,
             ),
           ),
           const SizedBox(height: 4),
@@ -167,13 +111,15 @@ class ProfileScreen extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               color: entry != null
-                  ? medalColor.withValues(alpha: 0.16)
-                  : Colors.white.withValues(alpha: 0.04),
+                  ? medalColor.withValues(alpha: 0.18)
+                  : (isDark
+                      ? Colors.white.withValues(alpha: 0.04)
+                      : Colors.black.withValues(alpha: 0.05)),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               border: Border.all(
                 color: entry != null
-                    ? medalColor.withValues(alpha: 0.6)
-                    : Colors.white12,
+                    ? medalColor.withValues(alpha: 0.65)
+                    : (isDark ? Colors.white12 : Colors.black12),
               ),
             ),
             child: Column(
@@ -181,7 +127,9 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Icon(
                   entry != null ? Icons.emoji_events : Icons.lock_outline,
-                  color: entry != null ? medalColor : Colors.white24,
+                  color: entry != null
+                      ? medalColor
+                      : (isDark ? Colors.white24 : Colors.black38),
                   size: rank == 1 ? 28 : 22,
                 ),
                 const SizedBox(height: 4),
@@ -190,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: entry != null ? Colors.white : Colors.white38,
+                    color: entry != null ? activeTextColor : emptyTextColor,
                   ),
                 ),
               ],
@@ -203,6 +151,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final rpTextColor = isDark ? Colors.amberAccent : const Color(0xFFD97706);
+
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, authSnapshot) {
@@ -233,19 +184,21 @@ class ProfileScreen extends StatelessWidget {
             final totalRP = resolvePoints.values.fold<int>(0, (sum, v) => sum + v);
             final title = StreakHelper.getCurrentTitle(streak);
 
-            // Sort puzzles descending for Top 3 Podium
             final sortedPuzzles = resolvePoints.entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value));
 
-            return Scaffold(
+            final scaffold = Scaffold(
               appBar: AppBar(
                 title: Text(_isOwnProfile ? 'Profile' : username),
                 actions: [
-                  if (_isOwnProfile && currentUser != null)
+                  if (_isOwnProfile)
                     IconButton(
                       icon: const Icon(Icons.settings),
                       tooltip: 'Settings',
-                      onPressed: () => _showSettingsSheet(context, currentUser),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      ),
                     ),
                 ],
               ),
@@ -257,10 +210,14 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 34,
-                        backgroundColor: Colors.deepPurpleAccent.withValues(alpha: 0.25),
+                        backgroundColor: AppTheme.primaryPurple.withValues(alpha: 0.2),
                         child: Text(
                           username.isNotEmpty ? username[0].toUpperCase() : 'P',
-                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryPurple,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -311,13 +268,14 @@ class ProfileScreen extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: Colors.orange.withValues(alpha: 0.15),
+                                    color: Colors.orange.withValues(alpha: 0.16),
                                     borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.orange.withValues(alpha: 0.45)),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.local_fire_department, size: 15, color: Colors.orangeAccent),
+                                      const Icon(Icons.local_fire_department, size: 15, color: Colors.orange),
                                       const SizedBox(width: 4),
                                       Text(
                                         '$streak Day Streak',
@@ -329,13 +287,16 @@ class ProfileScreen extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.15),
+                                    color: Colors.amber.withValues(alpha: 0.20),
                                     borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFD97706).withValues(alpha: 0.45),
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.star, size: 15, color: Colors.amberAccent),
+                                      const Icon(Icons.star, size: 15, color: Color(0xFFD97706)),
                                       const SizedBox(width: 4),
                                       Text(
                                         '${StreakHelper.formatCompact(totalRP)} Total RP',
@@ -357,9 +318,11 @@ class ProfileScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: isDark
+                          ? AppTheme.darkSurface.withValues(alpha: 0.92)
+                          : Colors.white.withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
                     ),
                     child: SizedBox(
                       height: 118,
@@ -367,18 +330,21 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           _buildPodiumSlot(
+                            isDark: isDark,
                             rank: 2,
                             entry: sortedPuzzles.length > 1 ? sortedPuzzles[1] : null,
                             height: 76,
-                            medalColor: Colors.blueGrey.shade200,
+                            medalColor: Colors.blueGrey.shade400,
                           ),
                           _buildPodiumSlot(
+                            isDark: isDark,
                             rank: 1,
                             entry: sortedPuzzles.isNotEmpty ? sortedPuzzles[0] : null,
                             height: 94,
-                            medalColor: Colors.amber,
+                            medalColor: const Color(0xFFD97706),
                           ),
                           _buildPodiumSlot(
+                            isDark: isDark,
                             rank: 3,
                             entry: sortedPuzzles.length > 2 ? sortedPuzzles[2] : null,
                             height: 64,
@@ -409,11 +375,11 @@ class ProfileScreen extends StatelessWidget {
                       child: Column(
                         children: sortedPuzzles.map((entry) {
                           return ListTile(
-                            leading: const Icon(Icons.emoji_events, color: Colors.amber),
+                            leading: const Icon(Icons.emoji_events, color: Color(0xFFD97706)),
                             title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
                             trailing: Text(
                               '${entry.value} RP',
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amberAccent),
+                              style: TextStyle(fontWeight: FontWeight.bold, color: rpTextColor),
                             ),
                           );
                         }).toList(),
@@ -472,7 +438,7 @@ class ProfileScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       '${StreakHelper.formatCompact(fTotalRP)} RP',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amberAccent),
+                                      style: TextStyle(fontWeight: FontWeight.bold, color: rpTextColor),
                                     ),
                                     const SizedBox(width: 4),
                                     const Icon(Icons.chevron_right, color: Colors.grey),
@@ -495,6 +461,8 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             );
+
+            return _isOwnProfile ? scaffold : PuzzleBackground(child: scaffold);
           },
         );
       },
