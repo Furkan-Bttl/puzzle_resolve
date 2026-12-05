@@ -46,28 +46,58 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _selectedIndex = 0;
+  int _currentIndex = 0;
+  final PageController _pageController = PageController();
 
-  final List<Widget> _pages = const [
+  final List<Widget> _screens = const [
     HomeScreen(),
     StreakScreen(),
     ProfileScreen(),
   ];
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return PuzzleBackground(
       child: Scaffold(
-        body: _pages[_selectedIndex],
+        body: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            setState(() => _currentIndex = index);
+          },
+          children: _screens,
+        ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
+          selectedIndex: _currentIndex,
           onDestinationSelected: (index) {
-            setState(() => _selectedIndex = index);
+            setState(() => _currentIndex = index);
+            _pageController.animateToPage(
+              index,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+            );
           },
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.extension), label: 'Puzzles'),
-            NavigationDestination(icon: Icon(Icons.local_fire_department), label: 'Streak'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+            NavigationDestination(
+              icon: Icon(Icons.extension_outlined),
+              selectedIcon: Icon(Icons.extension),
+              label: 'Puzzles',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.local_fire_department_outlined),
+              selectedIcon: Icon(Icons.local_fire_department),
+              label: 'Streak',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
           ],
         ),
       ),

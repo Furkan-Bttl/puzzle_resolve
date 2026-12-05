@@ -471,7 +471,7 @@ class _ZipScreenState extends State<ZipScreen> {
     final boardBg = isDark ? AppTheme.darkSurface : Colors.white.withValues(alpha: 0.94);
     final thinBorder = isDark ? Colors.white12 : Colors.black12;
     final wallColor = isDark ? Colors.white : Colors.black87;
-    final pathColor = AppTheme.primaryPurple;
+    final pathColor = Theme.of(context).colorScheme.primary;
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {

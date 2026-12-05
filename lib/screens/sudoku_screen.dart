@@ -86,6 +86,10 @@ class _SudokuScreenState extends State<SudokuScreen> {
   }
 
   Future<void> _initGame() async {
+    final assist = await LocalStorageService.getSudokuAssistEnabled();
+    if (mounted) {
+      setState(() => _highlightSameNumbers = assist);
+    }
     if (widget.resumeSaved) {
       final saved = await LocalStorageService.loadGame('sudoku');
       if (saved != null && mounted) {
@@ -574,10 +578,11 @@ Widget build(BuildContext context) {
 
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final fixedTextColor = isDark ? Colors.white : AppTheme.inkDark;
-  final userTextColor = isDark ? Colors.amberAccent : AppTheme.primaryPurple;
   final noteColor = isDark ? Colors.white70 : Colors.black54;
   final thinBorder = isDark ? Colors.white24 : Colors.black26;
   final boardBg = isDark ? AppTheme.darkSurface : Colors.white.withValues(alpha: 0.94);
+  final primary = Theme.of(context).colorScheme.primary;
+  final userTextColor = primary;
 
   final selectedValue = (_selectedRow != null && _selectedCol != null)
       ? _board[_selectedRow!][_selectedCol!]
@@ -619,8 +624,11 @@ Widget build(BuildContext context) {
               tooltip: _highlightSameNumbers
                   ? 'Highlight Same Numbers: ON'
                   : 'Highlight Same Numbers: OFF',
-              onPressed: () =>
-                  setState(() => _highlightSameNumbers = !_highlightSameNumbers),
+              onPressed: () {
+                final nextVal = !_highlightSameNumbers;
+                setState(() => _highlightSameNumbers = nextVal);
+                LocalStorageService.setSudokuAssistEnabled(nextVal);
+              },
             ),
             IconButton(
               icon: const Icon(Icons.info_outline),
@@ -646,7 +654,7 @@ Widget build(BuildContext context) {
                     child: Container(
                       decoration: BoxDecoration(
                         color: boardBg,
-                        border: Border.all(color: AppTheme.primaryPurple, width: 2.2),
+                        border: Border.all(color: primary, width: 2.2),
                         boxShadow: const [
                           BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 3)),
                         ],
@@ -673,11 +681,11 @@ Widget build(BuildContext context) {
                           if (_cellFlashColor[r][c] != null) {
                             cellColor = _cellFlashColor[r][c]!;
                           } else if (isSelected) {
-                            cellColor = AppTheme.primaryPurple.withValues(alpha: 0.28);
+                            cellColor = primary.withValues(alpha: 0.28);
                           } else if (isSameNumber) {
                             cellColor = AppTheme.accentTurquoise.withValues(alpha: 0.30);
                           } else if (isHighlighted) {
-                            cellColor = AppTheme.primaryPurple.withValues(alpha: 0.08);
+                            cellColor = primary.withValues(alpha: 0.08);
                           }
 
                           return GestureDetector(
@@ -696,13 +704,13 @@ Widget build(BuildContext context) {
                                   border: Border(
                                     right: BorderSide(
                                       color: (c == 2 || c == 5)
-                                          ? AppTheme.primaryPurple
+                                          ? primary
                                           : thinBorder,
                                       width: (c == 2 || c == 5) ? 2 : 0.6,
                                     ),
                                     bottom: BorderSide(
                                       color: (r == 2 || r == 5)
-                                          ? AppTheme.primaryPurple
+                                          ? primary
                                           : thinBorder,
                                       width: (r == 2 || r == 5) ? 2 : 0.6,
                                     ),

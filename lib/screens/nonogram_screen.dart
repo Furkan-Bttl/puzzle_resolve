@@ -599,9 +599,10 @@ class _NonogramScreenState extends State<NonogramScreen> {
       );
     }
 
+    final primary = Theme.of(context).colorScheme.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final clueColor = isDark ? Colors.white : AppTheme.inkDark;
-    final doneClueColor = isDark ? Colors.greenAccent : AppTheme.accentTurquoise;
+    final doneClueColor = Theme.of(context).colorScheme.secondary;
     final emptyCellBg = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.92);
     final emptyCellBorder = isDark ? Colors.white24 : Colors.black26;
 
@@ -780,12 +781,12 @@ class _NonogramScreenState extends State<NonogramScreen> {
                                             child: Container(
                                               decoration: BoxDecoration(
                                                 color: state == 1
-                                                    ? AppTheme.primaryPurple
+                                                    ? primary
                                                     : emptyCellBg,
                                                 borderRadius: BorderRadius.circular(_size == 10 ? 3 : 6),
                                                 border: Border.all(
                                                   color: state == 1
-                                                      ? AppTheme.primaryPurple
+                                                      ? primary
                                                       : emptyCellBorder,
                                                 ),
                                               ),
@@ -824,12 +825,12 @@ class _NonogramScreenState extends State<NonogramScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
                             decoration: BoxDecoration(
                               color: _isFillMode
-                                  ? AppTheme.primaryPurple
+                                  ? primary
                                   : Colors.redAccent.withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(28),
                               boxShadow: [
                                 BoxShadow(
-                                  color: (_isFillMode ? AppTheme.primaryPurple : Colors.redAccent)
+                                  color: (_isFillMode ? primary : Colors.redAccent)
                                       .withValues(alpha: 0.35),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),

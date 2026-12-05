@@ -110,4 +110,17 @@ class LocalStorageService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyDarkMode, enabled);
   }
+
+  // --- SUDOKU ASSIST ---
+  static const String _keySudokuAssist = 'sudoku_assist_enabled';
+
+  static Future<bool> getSudokuAssistEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keySudokuAssist) ?? true;
+  }
+
+  static Future<void> setSudokuAssistEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySudokuAssist, enabled);
+  }
 }
