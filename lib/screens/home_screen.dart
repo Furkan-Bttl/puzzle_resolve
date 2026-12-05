@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/local_storage_service.dart';
 import 'sudoku_screen.dart';
 import 'nonogram_screen.dart';
+import 'queens_screen.dart';
+import 'zip_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,8 +22,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final List< Map<String, dynamic> > _puzzles = [
     {'name': 'Sudoku', 'category': 'Logic', 'icon': Icons.grid_on, 'playable': true},
     {'name': 'Nonogram', 'category': 'Logic', 'icon': Icons.grid_4x4, 'playable': true},
-    {'name': 'Queens', 'category': 'Logic', 'icon': Icons.workspace_premium, 'playable': false},
-    {'name': 'Zip', 'category': 'Path', 'icon': Icons.timeline, 'playable': false},
+    {'name': 'Queens', 'category': 'Logic', 'icon': Icons.workspace_premium, 'playable': true},
+    {'name': 'Zip', 'category': 'Path', 'icon': Icons.timeline, 'playable': true},
     {'name': 'Flow Connect', 'category': 'Path', 'icon': Icons.hub, 'playable': false},
     {'name': 'Water Sort', 'category': 'Shape', 'icon': Icons.water_drop, 'playable': false},
     {'name': 'Patches', 'category': 'Shape', 'icon': Icons.dashboard, 'playable': false},
@@ -105,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openPuzzleSheet(String name) async {
-    if (name != 'Sudoku' && name != 'Nonogram') {
+    if (name != 'Sudoku' && name != 'Nonogram' && name != 'Queens' && name != 'Zip') {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$name is coming soon!')),
       );
@@ -123,11 +125,23 @@ class _HomeScreenState extends State<HomeScreen> {
             {'key': 'Hard', 'label': 'Hard', 'sub': '150 Base RP'},
             {'key': 'Expert', 'label': 'Expert', 'sub': '220 Base RP'},
           ]
-        : [
-            {'key': 'Easy', 'label': 'Easy (5x5)', 'sub': '50 Base RP'},
-            {'key': 'Medium', 'label': 'Medium (7x7)', 'sub': '100 Base RP'},
-            {'key': 'Hard', 'label': 'Hard (10x10)', 'sub': '150 Base RP'},
-          ];
+        : name == 'Nonogram'
+            ? [
+                {'key': 'Easy', 'label': 'Easy (5x5)', 'sub': '50 Base RP'},
+                {'key': 'Medium', 'label': 'Medium (7x7)', 'sub': '100 Base RP'},
+                {'key': 'Hard', 'label': 'Hard (10x10)', 'sub': '150 Base RP'},
+              ]
+            : name == 'Queens'
+            ? [
+                {'key': 'Easy', 'label': 'Easy (6x6)', 'sub': '50 Base RP'},
+                {'key': 'Medium', 'label': 'Medium (7x7)', 'sub': '100 Base RP'},
+                {'key': 'Hard', 'label': 'Hard (8x8)', 'sub': '150 Base RP'},
+              ]
+            : [
+                {'key': 'Easy', 'label': 'Easy (5x5)', 'sub': '50 Base RP'},
+                {'key': 'Medium', 'label': 'Medium (6x6)', 'sub': '100 Base RP'},
+                {'key': 'Hard', 'label': 'Hard (7x7)', 'sub': '150 Base RP'},
+              ];
 
     showModalBottomSheet(
       context: context,
@@ -167,7 +181,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       MaterialPageRoute(
                         builder: (_) => name == 'Sudoku'
                             ? const SudokuScreen(resumeSaved: true)
-                            : const NonogramScreen(resumeSaved: true),
+                            : name == 'Nonogram'
+                                ? const NonogramScreen(resumeSaved: true)
+                                : name == 'Queens' 
+                                  ? const QueensScreen(resumeSaved: true) 
+                                  : const ZipScreen(resumeSaved: true)
                       ),
                     );
                   },
@@ -197,7 +215,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         MaterialPageRoute(
                           builder: (_) => name == 'Sudoku'
                               ? SudokuScreen(difficulty: d['key']!, resumeSaved: false)
-                              : NonogramScreen(difficulty: d['key']!, resumeSaved: false),
+                              : name == 'Nonogram'
+                                  ? NonogramScreen(difficulty: d['key']!, resumeSaved: false)
+                                  : name == 'Queens' 
+                                    ? QueensScreen(difficulty: d['key']!, resumeSaved: false) 
+                                    : ZipScreen(difficulty: d['key']!, resumeSaved: false)
                         ),
                       );
                     },

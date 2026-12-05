@@ -16,6 +16,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _haptics = true;
   bool _sound = true;
   bool _autoX = true;
+  bool _darkMode = false;
 
   @override
   void initState() {
@@ -27,11 +28,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final h = await LocalStorageService.getHapticsEnabled();
     final s = await LocalStorageService.getSoundEnabled();
     final ax = await LocalStorageService.getNonogramAutoX();
+    final dm = await LocalStorageService.getDarkModeEnabled();
     if (mounted) {
       setState(() {
         _haptics = h;
         _sound = s;
         _autoX = ax;
+        _darkMode = dm;
       });
     }
   }
@@ -51,6 +54,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Card(
               child: Column(
                 children: [
+                  SwitchListTile(
+                    secondary: Icon(
+                      _darkMode ? Icons.dark_mode : Icons.light_mode,
+                      color: AppTheme.primaryPurple,
+                    ),
+                    title: const Text('Dark Mode'),
+                    subtitle: const Text('Switch between light paper and dark theme'),
+                    value: _darkMode,
+                    onChanged: (val) async {
+                      setState(() => _darkMode = val);
+                      await LocalStorageService.setDarkModeEnabled(val);
+                    },
+                  ),
+                  const Divider(height: 1),
                   SwitchListTile(
                     secondary: const Icon(Icons.vibration, color: AppTheme.primaryPurple),
                     title: const Text('Vibration (Haptic Feedback)'),

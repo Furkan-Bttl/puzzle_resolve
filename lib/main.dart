@@ -6,12 +6,14 @@ import 'widgets/puzzle_background.dart';
 import 'screens/home_screen.dart';
 import 'screens/streak_screen.dart';
 import 'screens/profile_screen.dart';
+import 'services/local_storage_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await LocalStorageService.loadThemeMode();
   runApp(const PuzzleReSolveApp());
 }
 
@@ -20,11 +22,18 @@ class PuzzleReSolveApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Puzzle ReSolve',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const MainNavigation(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: LocalStorageService.themeNotifier,
+      builder: (context, mode, _) {
+        return MaterialApp(
+          title: 'Puzzle ReSolve',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          home: const MainNavigation(),
+        );
+      },
     );
   }
 }

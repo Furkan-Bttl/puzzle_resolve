@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/material.dart';
 
 class LocalStorageService {
   static const String _keyFavorites = 'favorite_puzzles';
@@ -87,5 +88,26 @@ class LocalStorageService {
   static Future<void> setSoundEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keySound, enabled);
+  }
+
+  // --- DARK MODE ---
+  static const String _keyDarkMode = 'dark_mode_enabled';
+  static final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
+
+  static Future<void> loadThemeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isDark = prefs.getBool(_keyDarkMode) ?? false;
+    themeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
+  }
+
+  static Future<bool> getDarkModeEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyDarkMode) ?? false;
+  }
+
+  static Future<void> setDarkModeEnabled(bool enabled) async {
+    themeNotifier.value = enabled ? ThemeMode.dark : ThemeMode.light;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyDarkMode, enabled);
   }
 }
