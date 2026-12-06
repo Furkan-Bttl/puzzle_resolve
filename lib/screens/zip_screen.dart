@@ -480,7 +480,24 @@ class _ZipScreenState extends State<ZipScreen> {
       child: PuzzleBackground(
         child: Scaffold(
           appBar: AppBar(
-            title: Text('Zip • ${_size}x$_size'),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Zip',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.1),
+                ),
+                Text(
+                  '$_currentDifficulty • ${_size}x$_size',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
+                ),
+              ],
+            ),
             actions: [
               Center(
                 child: Container(

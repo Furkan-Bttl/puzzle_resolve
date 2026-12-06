@@ -339,13 +339,6 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Puzzle ReSolve', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.tune),
-            tooltip: 'Game Settings',
-            onPressed: _showQuickSettings,
-          ),
-        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

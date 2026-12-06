@@ -15,8 +15,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _haptics = true;
   bool _sound = true;
-  bool _autoX = true;
+  bool _nonogramAutoX = true;
   bool _darkMode = false;
+  bool _sudokuAssist = true;
 
   @override
   void initState() {
@@ -29,12 +30,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = await LocalStorageService.getSoundEnabled();
     final ax = await LocalStorageService.getNonogramAutoX();
     final dm = await LocalStorageService.getDarkModeEnabled();
+    final sudokuAssist = await LocalStorageService.getSudokuAssistEnabled();
+
     if (mounted) {
       setState(() {
         _haptics = h;
         _sound = s;
-        _autoX = ax;
+        _nonogramAutoX = ax;
         _darkMode = dm;
+        _sudokuAssist = sudokuAssist;
       });
     }
   }
@@ -90,15 +94,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                   const Divider(height: 1),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.auto_fix_high, color: AppTheme.accentTurquoise),
-                    title: const Text('Nonogram Auto-X'),
-                    subtitle: const Text('Auto-fill X when a row or column is solved'),
-                    value: _autoX,
-                    onChanged: (val) async {
-                      setState(() => _autoX = val);
-                      await LocalStorageService.setNonogramAutoX(val);
-                    },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+                    child: Text(
+                      'PUZZLE ASSISTS',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.1,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          secondary: const Icon(Icons.grid_on),
+                          title: const Text('Nonogram • Auto-X'),
+                          subtitle: const Text(
+                            'Automatically marks remaining cells with X when a row or column is completed.',
+                          ),
+                          value: _nonogramAutoX,
+                          onChanged: (val) async {
+                            setState(() => _nonogramAutoX = val);
+                            await LocalStorageService.setNonogramAutoX(val);
+                          },
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.apps),
+                          title: const Text('Sudoku • Highlight Same Numbers'),
+                          subtitle: const Text(
+                            'Highlights matching digits across the board when you select a cell.',
+                          ),
+                          value: _sudokuAssist,
+                          onChanged: (val) async {
+                            setState(() => _sudokuAssist = val);
+                            await LocalStorageService.setSudokuAssistEnabled(val);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

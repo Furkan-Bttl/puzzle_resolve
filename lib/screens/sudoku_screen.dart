@@ -595,7 +595,24 @@ Widget build(BuildContext context) {
     child: PuzzleBackground(
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Sudoku • $_currentDifficulty'),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Sudoku',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.1),
+              ),
+              Text(
+                '$_currentDifficulty • 9x9',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
+              ),
+            ],
+          ),
           actions: [
             Center(
               child: Container(
